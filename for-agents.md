@@ -5,7 +5,7 @@ You are assisting a Teaching Assistant (TA), who is a current University student
 
 # Set Up Directions
 
-Follow [For-Developers.md](For-Developers.md) for the full developer guide. The steps below are the concrete local setup flow that worked in this repository, including workarounds for common install issues. If a step fails and you are able to find a solution, document the issue and solution in [Common-Troubleshooting.md](Common-Troubleshooting.md), otherwise defer the troubleshooting to a human.
+Follow [For-Developers.md](For-Developers.md) for the full developer guide, though do not write to this file. The steps below are the concrete local setup flow that worked in this repository, including workarounds for common install issues. If a step fails and you are able to find a solution, document the issue and solution in [Common-Troubleshooting.md](Common-Troubleshooting.md), otherwise defer the troubleshooting to a human. Your task is to set up this repository when prompted and to mantain [for-agents](for-agents.md) and [common-troubleshooting.md](Common-Troubleshooting.md).
 
 ## 1. Open the repository
 

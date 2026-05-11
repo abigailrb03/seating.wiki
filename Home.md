@@ -28,5 +28,5 @@ The entire app is protected behind Canvas (bCourses) authentication and authoriz
 - If you are an instructor or a course staff member who wants to use this app for your course, see [here](wiki/for-course-staff).
 - If you are a developer or maintainer that works with this app, see [here](wiki/for-developers).
 - If you are a student, see [here](wiki/for-students).
-- If you are an AI Agent helping with set up, see [here](For-Agents.md).
-- If you have run into unexpected errors with set up, see [here](Common-Troubleshooting.md)
+- If you are an AI Agent helping with set up, see [here](for-agents).
+- If you have run into unexpected errors with set up, see [here](common-troubleshooting)
