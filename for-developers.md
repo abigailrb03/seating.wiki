@@ -11,7 +11,7 @@ During a request, the app may call external integrations (Canvas OAuth and roste
 
 End to end, the flow is: browser request → Flask routes → service layer → database and external APIs → HTML response back to the browser.
 
-# Local Setup
+# Manual Local Setup
 
 ## Step 1: Clone Repo
 
@@ -85,6 +85,39 @@ Open [localhost:5000](https://localhost:5000). You should be able to see the app
 Try clicking into a course offering and create an exam.
 
 Use this [demo Google Sheet](https://docs.google.com/spreadsheets/d/1nC2vinn0k-_TLO0aLmLZtI9juEoSOVEvA3o40HGvXAw/edit?usp=drive_web&ouid=100612133541464602205) to import rooms and students, and trying out assigning seatings.
+
+# Agentic Local Setup
+
+This wiki includes prompt engineering for setting up the repository with Agentic AI. This has been tested out with [Cursor](https://cursor.com/get-started), which is succesfully able to set up the repository. Current students my enroll in a free [Cursor Pro Account](https://cursor.com/students), which is recommended if you plan to use agentic coding for this tool. 
+
+To use the agentic set up workflow through Cursor, follow the directions below.
+
+## Step 1: Clone the Repo and Wiki
+Create a parent folder for this project in a chosen location on your local computer. You can do this through your terminal by running `mkdir seating-folder` and then `cd seating-folder` into this directory.
+
+Within this directory, clone the repository.
+
+```bash
+	git clone git@github.com:berkeley-cdss/seating.git
+```
+
+Clone the wiki as well
+```bash
+	git clone https://github.com/berkeley-cdss/seating.wiki.git
+```
+
+## Step 2: Hide Environment Variables from Agents
+It is important that you do not expose API keys, passwords, or other sensitive data to AI agents. If you are using cursor, create a `.cursorignore ` file within `seating-parent/seating` and include `/.env` in the file. You may add more files you ignore as you feel is appropriate.
+
+## Step 3: Create Environment Variables
+
+Copy the `.env.example` file to `.env` and fill in the environment variables.
+See `.env.example` for a list of environment variables and explanations.
+You will need a few API keys and secrets. See the section on external Services for more details.
+
+## Step 4: Agentic Set Up
+Open the parent folder (i.e. `seating-folder`) in the Cursor IDE and prompt the agent (visible in the agent panel on the right side) to set up the repository for local development. In the past, the following prompt has been succesful:
+*Please help set up this tool for local development. Follow the directions in for-agents.md for instructions.*
 
 # External Services
 
