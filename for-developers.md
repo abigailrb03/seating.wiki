@@ -2,7 +2,7 @@ This is a guide for project developer and repository maintainer to set up enviro
 
 # System workflow
 
-<img width="237" height="150" alt="seating_system_flow_diagram" src="https://github.com/user-attachments/assets/d8f23e9a-2939-4128-ab59-21e5c6976a44" />
+<img width="474" height="300" alt="seating_system_flow_diagram" src="https://github.com/user-attachments/assets/d8f23e9a-2939-4128-ab59-21e5c6976a44" />
 
 
 Course staff and TAs use the app in a browser. Each request enters the Flask app under `server/`, where controllers and routes in `server/views.py` (plus auth, health, and converters) dispatch work to the core service layer. That layer handles seat assignment (`core/assign.py`), import and export parsing (`core/data.py`), and room and student processing. Models, forms, templates, and static assets turn the results into server-rendered HTML.
