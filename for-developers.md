@@ -2,6 +2,9 @@ This is a guide for project developer and repository maintainer to set up enviro
 
 # System workflow
 
+<img width="237" height="150" alt="seating_system_flow_diagram" src="https://github.com/user-attachments/assets/d8f23e9a-2939-4128-ab59-21e5c6976a44" />
+
+
 Course staff and TAs use the app in a browser. Each request enters the Flask app under `server/`, where controllers and routes in `server/views.py` (plus auth, health, and converters) dispatch work to the core service layer. That layer handles seat assignment (`core/assign.py`), import and export parsing (`core/data.py`), and room and student processing. Models, forms, templates, and static assets turn the results into server-rendered HTML.
 
 During a request, the app may call external integrations (Canvas OAuth and rosters, Google Sheets imports, SMTP for assignment emails, Cal1Card photo lookup, Sentry, and optional audit or security tooling) and read or write persistence through the ORM. Local development and testing use SQLite; staging and production use the database configured by `DATABASE_URL`. Stored entities include offerings, exams, rooms, students, assignment output, and audit data. Flask CLI commands such as `initdb`, `seeddb`, `resetdb`, and the test and lint tasks sit alongside the web stack for database setup and quality checks.
