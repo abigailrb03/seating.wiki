@@ -93,3 +93,85 @@ Open [http://127.0.0.1:5000/](http://127.0.0.1:5000/) and confirm the app respon
 ## 7. Verify the app
 
 After the server is running, sign in through Canvas using the credentials in `.env`. If authentication fails with a redirect URI mismatch, see [Common-Troubleshooting.md](Common-Troubleshooting.md).
+
+# Documentation Practices
+
+The intended audience for documentation is undergraduate students who may be students, Teaching Assistants, or novice software developers. You may assume students have taken a programming fundamentals and sophomore-level data structures course. However, readers have minimal exposure to professional software development practices. Any documentation you write should emphasize clear explanations which can be understood by readers.
+
+## Docstrings
+A **docstring** is a string literal that is the first statement in a package, module, class or function. Always use the three-double-quote `”””`for docstrings. A docstring should include a summary line, which is no more than 80 characters and ends with a period. If you include more information, the summary line should be followed by a new line, and then followed by the rest of the docstring.
+
+Docstrings are mandatory for functions that have one of more of the following properties:
+* more than 10 lines
+* include non-obvious logic
+* are mentioned in the wiki documentation
+
+A docstring should give enough information to write a call to the function without requiring reading the function's code. The docstring should include the following sections (unless the function's name and signature and informative enough that the function can be described with a one line docstring):
+
+*Args:* List each aprameter by name followed by a description. Args should be seperated by a newline.
+*Returns:* In the case of generators, this should be *Yields*. This section describes the return value and any type information which is available.
+*Raises:* List all exceptions that are relevant.
+
+An example of a valid docstring for a *function* is provided below (source)[https://google.github.io/styleguide/pyguide.html#docstrings].
+```
+def fetch_smalltable_rows(
+    table_handle: smalltable.Table,
+    keys: Sequence[bytes | str],
+    require_all_keys: bool = False,
+) -> Mapping[bytes, tuple[str, ...]]:
+    """Fetches rows from a Smalltable.
+
+    Retrieves rows pertaining to the given keys from the Table instance
+    represented by table_handle.  String keys will be UTF-8 encoded.
+
+    Args:
+        table_handle: An open smalltable.Table instance.
+        keys: A sequence of strings representing the key of each table
+          row to fetch.  String keys will be UTF-8 encoded.
+        require_all_keys: If True only rows with values set for all keys will be
+          returned.
+
+    Returns:
+        A dict mapping keys to the corresponding table row data
+        fetched. Each row is represented as a tuple of strings. For
+        example:
+
+        {b'Serak': ('Rigel VII', 'Preparer'),
+         b'Zim': ('Irk', 'Invader'),
+         b'Lrrr': ('Omicron Persei 8', 'Emperor')}
+
+        Returned keys are always bytes.  If a key from the keys argument is
+        missing from the dictionary, then that row was not found in the
+        table (and require_all_keys must have been False).
+
+    Raises:
+        IOError: An error occurred accessing the smalltable.
+    """
+```
+
+An example of docstrings within a `class` is provided below (source)[https://google.github.io/styleguide/pyguide.html#docstrings]:
+```
+class SampleClass:
+    """Summary of class here.
+
+    Longer class information...
+    Longer class information...
+
+    Attributes:
+        likes_spam: A boolean indicating if we like SPAM or not.
+        eggs: An integer count of the eggs we have laid.
+    """
+
+    def __init__(self, likes_spam: bool = False):
+        """Initializes the instance based on spam preference.
+
+        Args:
+          likes_spam: Defines if instance exhibits this preference.
+        """
+        self.likes_spam = likes_spam
+        self.eggs = 0
+
+    @property
+    def butter_sticks(self) -> int:
+        """The number of butter sticks we have."""
+```
