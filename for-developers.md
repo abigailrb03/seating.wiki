@@ -57,11 +57,40 @@ Make sure you are in the virtual environment.
 
 ## Step 4: Setup Environment Variables
 
-Copy the `.env.example` file to `.env` and fill in the environment variables.
-See `.env.example` for a list of environment variables and explanations.
-You will need a few API keys and secrets. See the section on external Services for more details.
+Copy the `.env.sample` file to `.env` and fill in the environment variables.
+See `.env.sample` for a list of environment variables and explanations.
 
 Make sure you are in the virtual environment!
+
+### Canvas: real API keys or mock mode
+
+You need **either** real Canvas credentials **or** mock mode—not both.
+
+**Option A — You have Canvas API access (sandbox or production developer key)**
+
+Leave `MOCK_CANVAS=false` in `.env` and set:
+
+- `CANVAS_SERVER_URL`
+- `CANVAS_CLIENT_ID`
+- `CANVAS_CLIENT_SECRET`
+
+For local testing with a sandbox key, the redirect URI must be `http://127.0.0.1:5000/authorized/`. See [Canvas API](#canvas-api) below.
+
+**Option B — You do not have Canvas API keys (recommended when you lack sandbox or developer access)**
+
+Set this in `.env`:
+
+```bash
+MOCK_CANVAS=true
+```
+
+Use this option if you are **not** using Canvas API keys—for example, you do not have access to a Canvas sandbox, your school has not issued you a developer key, or you cannot configure redirect URIs in Canvas developer settings. The app will use fake users and courses from `server/services/canvas/fake_data/` and a local **dev login** page instead of signing in through bCourses. You can still develop and test seating workflows without touching the real Canvas API.
+
+You do not need to fill in `CANVAS_SERVER_URL`, `CANVAS_CLIENT_ID`, or `CANVAS_CLIENT_SECRET` when mock mode is on. After `flask run`, open [http://127.0.0.1:5000/](http://127.0.0.1:5000/) and choose a test user on the dev login screen.
+
+For more detail on how mocking works, see [Mocking and Fake Dependencies](#mocking-and-fake-dependencies).
+
+Other API keys (Google Sheets, email, and so on) are described in [External Services](#external-services).
 
 ## Step 5: Setup Database
 
@@ -107,13 +136,18 @@ Clone the wiki as well
 ```
 
 ## Step 2: Hide Environment Variables from Agents
-It is important that you do not expose API keys, passwords, or other sensitive data to AI agents. If you are using cursor, create a `.cursorignore ` file within `seating-parent/seating` and include `/.env` in the file. You may add more files you ignore as you feel is appropriate.
+It is important that you do not expose API keys, passwords, or other sensitive data to AI agents. If you are using cursor, create a `.cursorignore ` file within `seating-parent/seating` and include `/.env` in the file. You may add more files cursor should ignore as you feel is appropriate.
 
 ## Step 3: Create Environment Variables
 
-Copy the `.env.example` file to `.env` and fill in the environment variables.
-See `.env.example` for a list of environment variables and explanations.
-You will need a few API keys and secrets. See the section on external Services for more details.
+Copy the `.env.sample` file to `.env` and fill in the environment variables.
+See `.env.sample` for a list of environment variables and explanations.
+
+**If you do not have Canvas API keys** (no sandbox, no developer key, or no access to Canvas developer settings), set `MOCK_CANVAS=true` in `.env` before you ask the agent to finish setup. That tells the app to use local fake Canvas data and the dev login page instead of bCourses OAuth. You do not need to share Canvas secrets with the agent; keep `.env` in `.cursorignore` as described in step 2.
+
+If you **do** have a Canvas developer key, leave `MOCK_CANVAS=false` and fill in `CANVAS_SERVER_URL`, `CANVAS_CLIENT_ID`, and `CANVAS_CLIENT_SECRET`.
+
+Other secrets and the full list of variables are in [External Services](#external-services) and in the [Manual Local Setup](#manual-local-setup) step 4 (Canvas options).
 
 ## Step 4: Agentic Set Up
 Open the parent folder (i.e. `seating-folder`) in the Cursor IDE and prompt the agent (visible in the agent panel on the right side) to set up the repository for local development. In the past, the following prompt has been succesful:
@@ -131,7 +165,13 @@ This section covers the bare minimum that is needed for functionality of the app
 
 This is for user authentication and data fetching of courses, students, etc.
 
-Contact School LTI team to register your app and client ID and secret.
+**If you do not have Canvas API keys**, set `MOCK_CANVAS=true` in `.env` and skip the developer-key steps below. That is a good choice when you lack access to a Canvas sandbox or to Canvas developer settings (where redirect URIs and client IDs are configured). See [Mocking and Fake Dependencies](#mocking-and-fake-dependencies).
+
+**If you are using real Canvas:**
+
+- For local sandbox testing, create a developer key with read-only permissions. The redirect URI should be `http://127.0.0.1:5000/authorized/`.
+
+- For production deployment, contact your school's infrastructure team to register your app and obtain a client ID and secret.
 
 ### GCP Service Account
 
@@ -231,6 +271,93 @@ We did not use `responses` library to stub out Canvas API as we are using the `c
 - Email
 
 We provide three ways to test the email feature. For details see [here](https://github.com/berkeley-eecs/seating/pull/13).
+
+## Mocking and Fake Dependencies
+
+When you're testing locally or writing new tests, you'll often encounter situations where you don't want your code to talk to real external services — Canvas, Cal1Card (C1C), or a live email server. This app uses a consistent pattern to handle that: environment variable flags swap in "fake" implementations that behave like the real thing but read from local JSON files instead of making network requests.
+
+### How the pattern works
+
+A boolean function (`is_mock_X()`) checks the environment. When it returns `True`, code that would call the real service instead uses a fake class or fake data loaded from a JSON file. This swap is invisible to the rest of the app — the fake classes expose the same methods as the real ones.
+
+```
+MOCK_CANVAS=true  →  FakeCanvas / dev OAuth server  (never hits bCourses)
+MOCK_C1C=true     →  fake photos from a local JSON  (never hits Cal1Card)
+```
+
+Neither mock is active in production (`FLASK_ENV=production` always uses real services regardless of the flag).
+
+### Canvas
+
+**Relevant files:**
+- `server/services/canvas/__init__.py` — `is_mock_canvas()` and `_get_client()`
+- `server/services/canvas/fake_canvas.py` — `FakeCanvas`, `FakeUser`, `FakeCourse`
+- `server/services/canvas/fake_data/` — JSON files + loader
+
+**What gets mocked:**
+
+| Real class | Fake class | Purpose |
+|---|---|---|
+| `canvasapi.Canvas` | `FakeCanvas` | Top-level client; `get_user()` and `get_course()` |
+| `canvasapi.user.User` | `FakeUser` | User identity fields and course list |
+| `canvasapi.course.Course` | `FakeCourse` | Course metadata and enrolled users |
+
+`FakeCanvas`, `FakeUser`, and `FakeCourse` each expose the same methods and attributes that the rest of the app calls on the real `canvasapi` objects. They read from three JSON files that are loaded once at import time:
+
+| File | What it contains |
+|---|---|
+| `fake_users.json` | A dict of canvas_id → user fields (name, email, SID, etc.) |
+| `fake_courses.json` | A dict of canvas_id → course metadata |
+| `fake_enrollments.json` | A dict of canvas_id → courses the user is enrolled in |
+
+**OAuth in mock mode:**
+
+When `MOCK_CANVAS=true`, the normal Canvas OAuth flow (which would redirect the browser to bCourses) is replaced by a local dev-login flow. The app spins up its own mini OAuth server at `/dev_login/oauth2/` that:
+1. Shows you a dropdown of users from `fake_users.json`
+2. Completes the full OAuth handshake internally
+3. Logs you in as the chosen user
+
+This means the entire login experience still works — cookies are set, `current_user` is populated — you just pick from a list of test accounts instead of entering real credentials.
+
+**To enable:**
+
+Set `MOCK_CANVAS=true` in your `.env` file (or export it in your shell), then `flask run`. Navigate to `http://127.0.0.1:5000/` and you'll be shown the dev login page automatically.
+
+### Cal1Card (C1C)
+
+**Relevant files:**
+- `server/services/c1c/__init__.py` — `is_mock_c1c()` and `C1C.get_student_photo()`
+- `server/services/c1c/fake_data/__init__.py` — loads `photos.json` and `get_fake_photo()`
+- `server/services/c1c/fake_data/photos.json` — maps canvas_id to a photo filename
+
+**What gets mocked:**
+
+The `C1C` client has one public method: `get_student_photo(sid)`. When `MOCK_C1C=true`, this method calls `get_fake_photo()` instead of making an HTTP request to the real Cal1Card API. `get_fake_photo()` reads a photo file from `server/services/c1c/fake_data/photos/` based on the id mapping in `photos.json`. If no photo exists for that student id it returns `None` silently — the same behaviour as the real client on a 404.
+
+**To enable:** Set `MOCK_C1C=true` in `.env`.
+
+### Email
+
+There is no `MOCK_EMAIL` flag. Instead, the `SEND_EMAIL` config variable controls whether emails are actually sent. Three testing options are described in the original PR: [github.com/berkeley-eecs/seating/pull/13](https://github.com/berkeley-eecs/seating/pull/13). For unit tests, `SMTPConfig` can be patched directly with `unittest.mock` or the `responses` fixture in `conftest.py`.
+
+### pytest fixtures and the database
+
+`tests/conftest.py` defines pytest fixtures that tests import automatically:
+
+| Fixture | What it provides |
+|---|---|
+| `app` | The Flask application instance |
+| `client` | A Flask test client that can make HTTP requests without a browser |
+| `runner` | A test CLI runner for invoking `flask` commands like `resetdb` |
+| `db` | A fresh, empty database (tables are dropped and recreated before each test) |
+| `seeded_db` | A database pre-loaded with fixture data from `tests/fixtures/` |
+| `mocker` | A `responses.RequestsMock` context that intercepts outgoing HTTP requests |
+| `driver` | A headless Chrome Selenium driver for e2e / accessibility tests |
+| `get_authed_driver` | A helper that drives the dev login flow to authenticate before a UI test |
+
+The `db` and `seeded_db` fixtures both use `app.app_context()` so SQLAlchemy can reach the database; the difference is whether fixture data (JSON files in `tests/fixtures/`) has been loaded. Use `db` for tests that build their own data, and `seeded_db` for tests that need a realistic starting state.
+
+The `driver` and `get_authed_driver` fixtures depend on `start_flask_app`, which launches a real Flask server in a subprocess. These are slower and require Chrome to be installed; they are only needed for e2e and accessibility test files.
 
 ## CI
 

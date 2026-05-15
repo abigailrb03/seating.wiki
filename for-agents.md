@@ -1,7 +1,7 @@
 This is a guide for AI agents to assist Teaching Assistants (TAs) with set up and maintenance of this tool.
 
 # Context
-You are assisting a Teaching Assistant (TA), who is a current University student, set up this repository for local development. This tool is used for managing exams for large classes; further documentation is available in the [wiki](Home.md). You can assume the TA has taken a sophomore-level data structures course and has minimal software engineering experience through internships. Environment variables exist in .env which is hidden from you but are loaded in config.py through load_dotenv(). You, the agent, do not need to access .env to set up the repo locally. Use the documentation in the wiki to set up the repo for local development and serve it on localhost:5000. You do not need to mock canvas as the proper API keys are stored in .env. If you run into errors add the troubleshooting steps you took to the documentation in the wiki
+You are assisting a Teaching Assistant (TA), who is a current University student, set up this repository for local development. This tool is used for managing exams for large classes; further documentation is available in the [wiki](Home.md). You can assume the TA has taken a sophomore-level data structures course and has minimal software engineering experience through internships. Environment variables exist in `.env`, which is hidden from you but loaded through `config.py` (and often `load_dotenv()`). You do not need to read or edit `.env`. Use the documentation in the wiki to set up the repo for local development and serve it on localhost:5000. The human may use real Canvas API keys in `.env`, or they may set `MOCK_CANVAS=true` when they do not have keys—especially if they lack access to a Canvas sandbox or Canvas developer settings. Follow the branching instructions in step 4 and step 7 below. If you run into errors, document the troubleshooting steps you took in [Common-Troubleshooting.md](Common-Troubleshooting.md).
 
 # Set Up Directions
 
@@ -52,7 +52,7 @@ If `psycopg2` still fails after a normal install, run `pip install psycopg2-bina
 
 ## 4. Load environment variables
 
-The TA should already have a `.env` file with API keys and secrets. You do not need to read or edit `.env`.
+The TA should already have a `.env` file (often copied from `.env.sample`). You do not need to read or edit `.env`.
 
 Before `flask` commands, load those variables into the shell. Flask may also suggest installing `python-dotenv` so it can read `.env` automatically:
 
@@ -64,7 +64,13 @@ set +a
 
 Alternatively, install `python-dotenv` in the virtual environment and rely on Flask to load `.env`.
 
-Do not set `MOCK_CANVAS=True` for this setup; use the real Canvas credentials in `.env`.
+**Canvas credentials vs mock mode (the human chooses in `.env`; you do not edit `.env`):**
+
+- **Real Canvas:** Leave `MOCK_CANVAS=false` (or unset) and set `CANVAS_SERVER_URL`, `CANVAS_CLIENT_ID`, and `CANVAS_CLIENT_SECRET` from their school's Canvas developer key or LTI registration. Use this when they have a sandbox or production developer key and a redirect URI of `http://127.0.0.1:5000/authorized/`.
+
+- **No Canvas API keys:** They should set `MOCK_CANVAS=true` in `.env`. This is the recommended path when they are **not** using Canvas API keys—for example, they do not have access to a Canvas sandbox, cannot create a developer key, or cannot change redirect URIs in Canvas settings. Mock mode uses fake users from `server/services/canvas/fake_data/` and a local dev login at `/dev_login/` instead of bCourses OAuth. They still need other variables such as `FLASK_APP`, `FLASK_ENV`, and `SERVER_BASE_URL` (see [For-Developers.md](For-Developers.md)).
+
+If setup fails with missing `CANVAS_SERVER_URL` or similar errors and the human confirms they have no Canvas keys, tell them to set `MOCK_CANVAS=true` in `.env`, reload the environment (`set -a; source .env; set +a`), and continue. Do not ask them to paste secrets into the chat.
 
 ## 5. Initialize the local database
 
@@ -92,7 +98,11 @@ Open [http://127.0.0.1:5000/](http://127.0.0.1:5000/) and confirm the app respon
 
 ## 7. Verify the app
 
-After the server is running, sign in through Canvas using the credentials in `.env`. If authentication fails with a redirect URI mismatch, see [Common-Troubleshooting.md](Common-Troubleshooting.md).
+After the server is running, confirm login works:
+
+- **`MOCK_CANVAS=true`:** Open [http://127.0.0.1:5000/](http://127.0.0.1:5000/). The app should redirect to the dev login page. The human picks a test user from the dropdown (data from `fake_users.json`) and should reach the home page after submitting. No Canvas redirect URI or bCourses account is required.
+
+- **Real Canvas (`MOCK_CANVAS=false`):** Sign in through Canvas OAuth using the credentials configured in `.env`. If authentication fails with `redirect_uri does not match client settings`, see [Common-Troubleshooting.md](Common-Troubleshooting.md).
 
 # Documentation Practices
 
